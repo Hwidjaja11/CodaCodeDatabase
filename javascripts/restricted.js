@@ -194,14 +194,17 @@
       var bar = el("div", "rs-bar");
       var all = el("button", "rs-btn", "Download all printable cards (.zip)"); all.type = "button";
       bar.appendChild(all);
-      var sheet = session.manifest.sheet, sh = null;
+      var sheet = session.manifest.sheet, sh = null, sheetCut = session.manifest.sheetCut, shc = null;
       if (sheet) {
         sh = el("button", "rs-btn rs-btn--sheet", "Download US Letter card sheet (PDF)"); sh.type = "button"; bar.appendChild(sh);
+      }
+      if (sheetCut) {
+        shc = el("button", "rs-btn rs-btn--sheet", "Download card sheet with cut lines (PDF)"); shc.type = "button"; bar.appendChild(shc);
       }
       bar.appendChild(el("span", "rs-count", items.length + " printable cards"));
       body.appendChild(bar);
       body.appendChild(el("p", "rs-note", "Printable cards are 3.375 \u00D7 2.125 in (85.6 \u00D7 54 mm, the standard ID card size) at 600 DPI, with larger text and a bigger barcode than the digital cards." +
-        (sheet ? " The US Letter sheet (landscape) puts " + sheet.cardsPerPage + " cards on each page at their true size, with crop marks (" + sheet.pages + (sheet.pages === 1 ? " page" : " pages") + ", updated " + nice(sheet.updated) + "). Print it at 100% / Actual size." : "")));
+        (sheet ? " The US Letter sheet (landscape) puts " + sheet.cardsPerPage + " cards on each page at their true size, with crop marks (" + sheet.pages + (sheet.pages === 1 ? " page" : " pages") + ", updated " + nice(sheet.updated) + "). Print it at 100% / Actual size." + (sheetCut ? " The cut-lines version has a thin dashed gray outline around every card instead of crop marks, to cut along." : "") : "")));
       var grid = el("div", "rs-grid rs-grid--print");
       items.forEach(function (it) {
         var c = it.card, pr = it.print, box = el("div", "rs-card");
@@ -218,12 +221,16 @@
       all.addEventListener("click", function () {
         saveBlob(zip(items.map(function (it) { return { name: it.print.download, data: it.bytes }; })), "application/zip", "CodaCode-Printable-ID-Cards.zip");
       });
-      if (sh) sh.addEventListener("click", function () {
-        sh.disabled = true; var old = sh.textContent; sh.textContent = "Preparing...";
-        decryptFile(sheet.file).then(function (plain) { saveBlob(plain, "application/pdf", sheet.download); })
-          .catch(function () { alert("Couldn't open the card sheet. Try unlocking again."); })
-          .then(function () { sh.disabled = false; sh.textContent = old; });
-      });
+      function wireSheet(btn, info) {
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          btn.disabled = true; var old = btn.textContent; btn.textContent = "Preparing...";
+          decryptFile(info.file).then(function (plain) { saveBlob(plain, "application/pdf", info.download); })
+            .catch(function () { alert("Couldn't open the card sheet. Try unlocking again."); })
+            .then(function () { btn.disabled = false; btn.textContent = old; });
+        });
+      }
+      wireSheet(sh, sheet); wireSheet(shc, sheetCut);
     }).catch(function () { msg.textContent = "Couldn't unlock the printable cards. Try locking and unlocking again."; });
   }
 
