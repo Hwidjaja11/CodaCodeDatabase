@@ -5,11 +5,11 @@
   "sheet": {
     "file": "cards/codacode-id-card-sheet-us-letter.pdf.enc",
     "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf",
-    "sha256": "036a15a4a8ed0100074251c533580d43f25d801b03e9c237b76aa83875164e53",
+    "sha256": "fe184c5b1a56fefa778be06e5099d6f6daa446cada6b9d8f29410746457266e6",
     "made": "2026-11-28",
     "updated": "2026-11-28",
-    "cardsPerPage": 8,
-    "pages": 2
+    "cardsPerPage": 9,
+    "pages": 1
   },
   "cards": [
     {

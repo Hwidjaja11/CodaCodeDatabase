@@ -115,7 +115,7 @@ def main():
             (OUT / sheet_enc).write_bytes(iv + AESGCM(key).encrypt(iv, pdf, None))
         sheet = {"file": sheet_enc, "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf", "sha256": sheet_sha,
                  "made": olds["made"] if olds else today, "updated": olds["updated"] if ssame else (today if olds else today),
-                 "cardsPerPage": 8, "pages": max(1, -(-len(cards) // 8))}
+                 "cardsPerPage": card_sheet.COLS * card_sheet.ROWS, "pages": max(1, -(-len(cards) // (card_sheet.COLS * card_sheet.ROWS)))}
         keep.add(sheet_enc)
     for sub in ("cards", "passes"):
         for f in (OUT / sub).glob("*.enc"):

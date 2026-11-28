@@ -1,21 +1,21 @@
 """US Letter print sheet of the printable ID cards.
 
-Cards are placed at their true size (3.375 x 2.125 in, the standard CR80 ID card), 2 across by 4 down
-(8 per page), with crop marks, a 1-inch check line and a reminder to print at 100%. Page size is exactly
-8.5 x 11 in (612 x 792 pt), so printing at "Actual size" gives accurate card dimensions.
+Cards are placed at their true size (3.375 x 2.125 in, the standard CR80 ID card), 3 across by 3 down
+(9 per page) on a LANDSCAPE letter page, with crop marks, a 1-inch check line and a reminder to print at 100%.
+Page size is exactly 11 x 8.5 in (792 x 612 pt), so printing at "Actual size" gives accurate card dimensions.
 """
 import io
 from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-PAGE_W, PAGE_H = 8.5 * inch, 11 * inch
+PAGE_W, PAGE_H = 11 * inch, 8.5 * inch
 CARD_W, CARD_H = 3.375 * inch, 2.125 * inch
-COLS, ROWS = 2, 4
+COLS, ROWS = 3, 3
 GRID_W, GRID_H = COLS * CARD_W, ROWS * CARD_H
-X0 = (PAGE_W - GRID_W) / 2          # 0.875 in
-TOP = PAGE_H - 1.25 * inch          # grid top edge, 1.25 in from the top of the page
-LAYOUT_VERSION = "1"
+X0 = (PAGE_W - GRID_W) / 2          # 0.4375 in side margins
+TOP = PAGE_H - (PAGE_H - GRID_H) / 2   # grid top edge: 1.0625 in from the top of the page
+LAYOUT_VERSION = "2"
 
 
 def build(cards):
@@ -47,19 +47,19 @@ def build(cards):
         # header and print instructions
         c.setFillGray(0.1)
         c.setFont("Times-Bold", 13)
-        c.drawString(X0, PAGE_H - 0.62 * inch, "CodaCode Studio ID cards")
+        c.drawString(X0, PAGE_H - 0.42 * inch, "CodaCode Studio ID cards")
         c.setFont("Times-Roman", 9.5)
-        c.drawString(X0, PAGE_H - 0.82 * inch, "US Letter (8.5 x 11 in). Print at 100% / Actual size. Turn OFF \"Fit to page\" and \"Scale to fit\".")
-        c.drawString(X0, PAGE_H - 0.97 * inch, "Each card is 3.375 x 2.125 in (85.6 x 54 mm), the standard ID card size. Cut along the crop marks.")
+        c.drawString(X0, PAGE_H - 0.58 * inch, "US Letter, landscape (11 x 8.5 in). Print at 100% / Actual size. Turn OFF \"Fit to page\" and \"Scale to fit\".")
+        c.drawString(X0, PAGE_H - 0.73 * inch, "Each card is 3.375 x 2.125 in (85.6 x 54 mm), the standard ID card size. Cut along the crop marks.")
         # 1 inch check line + page number
         c.setFont("Times-Roman", 8.5)
-        yb = 0.62 * inch
+        yb = 0.5 * inch
         c.setLineWidth(0.75)
         c.line(X0, yb, X0 + inch, yb)
         c.line(X0, yb - 0.05 * inch, X0, yb + 0.05 * inch)
         c.line(X0 + inch, yb - 0.05 * inch, X0 + inch, yb + 0.05 * inch)
         c.drawString(X0 + 1.15 * inch, yb - 0.03 * inch, "This line should measure exactly 1 inch (2.54 cm). If it doesn't, check your print scale.")
-        c.drawRightString(X0 + GRID_W, 0.35 * inch, f"Page {pg + 1} of {pages}")
+        c.drawRightString(X0 + GRID_W, 0.3 * inch, f"Page {pg + 1} of {pages}")
         c.showPage()
     c.save()
     return buf.getvalue()

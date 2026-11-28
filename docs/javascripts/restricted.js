@@ -201,7 +201,7 @@
       bar.appendChild(el("span", "rs-count", items.length + " printable cards"));
       body.appendChild(bar);
       body.appendChild(el("p", "rs-note", "Printable cards are 3.375 \u00D7 2.125 in (85.6 \u00D7 54 mm, the standard ID card size) at 600 DPI, with larger text and a bigger barcode than the digital cards." +
-        (sheet ? " The US Letter sheet puts 8 cards on each page at their true size, with crop marks (" + sheet.pages + " pages, updated " + nice(sheet.updated) + "). Print it at 100% / Actual size." : "")));
+        (sheet ? " The US Letter sheet (landscape) puts " + sheet.cardsPerPage + " cards on each page at their true size, with crop marks (" + sheet.pages + (sheet.pages === 1 ? " page" : " pages") + ", updated " + nice(sheet.updated) + "). Print it at 100% / Actual size." : "")));
       var grid = el("div", "rs-grid rs-grid--print");
       items.forEach(function (it) {
         var c = it.card, pr = it.print, box = el("div", "rs-card");
