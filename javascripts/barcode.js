@@ -86,6 +86,13 @@
   document.getElementById("bc-form").addEventListener("submit", function (e) { e.preventDefault(); lookup(); });
   // Editing the number hides any earlier result until you look it up again.
   input.addEventListener("input", function () { result.textContent = ""; msg.textContent = ""; msg.className = "bc-msg"; });
+  if (window.CodaScan) {
+    var scanBox = document.createElement("div");
+    document.getElementById("bc-form").insertAdjacentElement("afterend", scanBox);
+    window.CodaScan.mount(scanBox, function (digits) {
+      input.value = CB.grouped(digits); lookup();
+    }, function (text, isErr) { result.textContent = ""; msg.className = "bc-msg" + (isErr ? " bc-msg--error" : ""); msg.textContent = text; });
+  }
   document.getElementById("bc-clear").addEventListener("click", function () {
     input.value = ""; result.textContent = ""; msg.textContent = ""; msg.className = "bc-msg"; input.focus();
   });

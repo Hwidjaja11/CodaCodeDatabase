@@ -148,6 +148,7 @@
       '<label class="coda-login__userfield">Username<input name="username" type="text" autocomplete="username" required autofocus></label>' +
       '<label class="coda-login__passfield">Password<input name="password" type="password" autocomplete="current-password" required></label>' +
       '<label class="coda-login__barfield" hidden>Barcode number<input name="barcode" type="text" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000"></label>' +
+      '<div class="coda-login__scan" hidden></div>' +
       '<label>Database password<input name="dbpassword" type="password" autocomplete="off" required></label>' +
       '<div class="coda-login__error" role="alert"></div>' +
       '<button type="button" class="coda-login__switch" hidden>Not you? Use a different account</button>' +
@@ -166,6 +167,7 @@
     var userField = overlay.querySelector(".coda-login__userfield");
     var passField = overlay.querySelector(".coda-login__passfield");
     var barField = overlay.querySelector(".coda-login__barfield");
+    var scanBox = overlay.querySelector(".coda-login__scan");
     var mode = "account"; // or "barcode"
 
     function setMode(m) {
@@ -174,15 +176,25 @@
       userField.hidden = bar;
       passField.hidden = bar;
       barField.hidden = !bar;
+      scanBox.hidden = !bar;
       form.username.required = !bar;
       form.password.required = !bar;
       form.barcode.required = bar;
-      intro.textContent = bar ? "Enter your barcode number and the database password."
+      intro.textContent = bar ? "Scan your ID card or Apple Wallet pass, or type the barcode number, then enter the database password."
                               : "Enter your account to view the database.";
       modeBtn.textContent = bar ? "Use username and password instead" : "Use a barcode number instead";
       error.textContent = "";
     }
     setMode("account");
+
+    if (window.CodaScan && CB) {
+      window.CodaScan.mount(scanBox, function (digits) {
+        form.barcode.value = CB.grouped(digits);
+        error.style.color = "#1e8a4f";
+        error.textContent = "Barcode recognized. Now enter the database password.";
+        form.dbpassword.focus();
+      }, function (text, isErr) { error.style.color = isErr ? "" : "#555"; error.textContent = text; });
+    }
 
     modeBtn.addEventListener("click", function () {
       setMode(mode === "account" ? "barcode" : "account");
@@ -198,6 +210,7 @@
         if (recent.kind === "barcode") {
           form.barcode.value = recent.digits;
           barField.hidden = true;
+          scanBox.hidden = true;
           form.dbpassword.focus();
         } else {
           form.username.value = recent.user;
@@ -215,11 +228,13 @@
         recentBtn.hidden = false;
         switchBtn.hidden = true;
         modeBtn.hidden = false;
+        scanBox.hidden = mode !== "barcode";
         (mode === "barcode" ? form.barcode : form.username).focus();
       });
     }
 
     function fail(text, keepTimer) {
+      error.style.color = "";
       error.textContent = text;
       form.password.value = "";
       form.dbpassword.value = "";
