@@ -74,7 +74,7 @@
       return crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]).then(function (k) {
         return crypto.subtle.deriveKey({ name: "PBKDF2", salt: hex(m.salt), iterations: m.iterations, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
       }).then(function (key) {
-        session = { key: key, base: b };
+        session = { key: key, base: b, manifest: m, printed: null };
         var out = [], chain = Promise.resolve();
         m.cards.forEach(function (c, i) {
           chain = chain.then(function () {
@@ -110,42 +110,121 @@
     root.appendChild(form); input.focus();
   }
 
+  var mode = "digital";   // "digital" or "print"
+
+  function blobUrl(bytes, type) { var u = URL.createObjectURL(new Blob([bytes], { type: type })); urls.push(u); return u; }
+  function saveBlob(bytes, type, name) {
+    var u = URL.createObjectURL(new Blob([bytes], { type: type })); download(u, name); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+  }
+
   function showCards(items) {
+    items.forEach(function (it) { it.url = blobUrl(it.bytes, "image/png"); });
     root.innerHTML = "";
+    var top = el("div", "rs-bar rs-bar--top");
+    var tabs = el("div", "rs-toggle"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Card version");
+    var tDig = el("button", "rs-tab", "Digital"), tPrint = el("button", "rs-tab", "Printable");
+    tDig.type = tPrint.type = "button"; tabs.appendChild(tDig); tabs.appendChild(tPrint);
+    var lock = el("button", "rs-btn rs-btn--ghost", "Lock"); lock.type = "button";
+    top.appendChild(tabs); top.appendChild(lock); root.appendChild(top);
+    var body = el("div", "rs-body"); root.appendChild(body);
+
+    function render() {
+      tDig.classList.toggle("rs-tab--on", mode === "digital"); tPrint.classList.toggle("rs-tab--on", mode === "print");
+      tDig.setAttribute("aria-pressed", mode === "digital"); tPrint.setAttribute("aria-pressed", mode === "print");
+      body.innerHTML = "";
+      if (mode === "digital") renderDigital(body, items); else renderPrint(body);
+    }
+    tDig.addEventListener("click", function () { mode = "digital"; render(); });
+    tPrint.addEventListener("click", function () { mode = "print"; render(); });
+    lock.addEventListener("click", function () { urls.forEach(URL.revokeObjectURL, URL); urls = []; session = null; mode = "digital"; showGate(); });
+    render();
+  }
+
+  function renderDigital(body, items) {
     var bar = el("div", "rs-bar");
     var all = el("button", "rs-btn", "Download all (.zip)"); all.type = "button";
-    var lock = el("button", "rs-btn rs-btn--ghost", "Lock"); lock.type = "button";
-    bar.appendChild(all); bar.appendChild(lock);
-    bar.appendChild(el("span", "rs-count", items.length + " ID cards"));
-    root.appendChild(bar);
+    bar.appendChild(all); bar.appendChild(el("span", "rs-count", items.length + " digital ID cards"));
+    body.appendChild(bar);
     if (!items.some(function (it) { return it.card.pass; })) {
-      root.appendChild(el("p", "rs-note", "Add to Apple Wallet is switched off until the studio's Apple Developer pass certificate is set up."));
+      body.appendChild(el("p", "rs-note", "Add to Apple Wallet is switched off until the studio's Apple Developer pass certificate is set up."));
     }
-
     var grid = el("div", "rs-grid");
     items.forEach(function (it) {
-      var url = URL.createObjectURL(new Blob([it.bytes], { type: "image/png" })); urls.push(url); it.url = url;
       var c = it.card, box = el("div", "rs-card");
-      var img = el("img", "rs-img"); img.src = url; img.alt = "ID card for " + c.name; box.appendChild(img);
+      var img = el("img", "rs-img"); img.src = it.url; img.alt = "ID card for " + c.name; box.appendChild(img);
       var meta = el("div", "rs-meta");
       meta.appendChild(el("div", "rs-name", c.name));
       meta.appendChild(el("div", "rs-date", "Made: " + nice(c.made)));
       meta.appendChild(el("div", "rs-date", "Updated: " + nice(c.updated)));
       var dl = el("button", "rs-btn rs-btn--small", "Download PNG"); dl.type = "button";
-      dl.addEventListener("click", function () { download(url, c.download); });
+      dl.addEventListener("click", function () { download(it.url, c.download); });
       meta.appendChild(dl);
       var wl = el("button", "rs-btn rs-btn--small rs-btn--wallet", "Add to Apple Wallet"); wl.type = "button";
       if (c.pass) { wl.addEventListener("click", function () { addToWallet(c, wl); }); }
       else { wl.disabled = true; wl.title = "Needs the Apple Developer pass certificate (not set up yet)"; }
       meta.appendChild(wl); box.appendChild(meta); grid.appendChild(box);
     });
-    root.appendChild(grid);
-
+    body.appendChild(grid);
     all.addEventListener("click", function () {
-      var blob = zip(items.map(function (it) { return { name: it.card.download, data: it.bytes }; }));
-      var u = URL.createObjectURL(blob); download(u, "CodaCode-ID-Cards.zip"); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      saveBlob(zip(items.map(function (it) { return { name: it.card.download, data: it.bytes }; })), "application/zip", "CodaCode-ID-Cards.zip");
     });
-    lock.addEventListener("click", function () { urls.forEach(URL.revokeObjectURL, URL); urls = []; session = null; showGate(); });
+  }
+
+  function loadPrinted(status) {
+    if (session.printed) return Promise.resolve(session.printed);
+    var cards = session.manifest.cards.filter(function (c) { return c.print; }), out = [], chain = Promise.resolve();
+    cards.forEach(function (c, i) {
+      chain = chain.then(function () {
+        status("Unlocking printable card " + (i + 1) + " of " + cards.length + "...");
+        return decryptFile(c.print.file).then(function (plain) {
+          var bytes = new Uint8Array(plain);
+          out.push({ card: c, print: c.print, bytes: bytes, url: blobUrl(bytes, "image/png") });
+        });
+      });
+    });
+    return chain.then(function () { session.printed = out; return out; });
+  }
+
+  function renderPrint(body) {
+    var msg = el("p", "rs-note", "Unlocking printable cards..."); body.appendChild(msg);
+    var s = session;
+    loadPrinted(function (t) { msg.textContent = t; }).then(function (items) {
+      if (session !== s || mode !== "print") return;
+      body.innerHTML = "";
+      var bar = el("div", "rs-bar");
+      var all = el("button", "rs-btn", "Download all printable cards (.zip)"); all.type = "button";
+      bar.appendChild(all);
+      var sheet = session.manifest.sheet, sh = null;
+      if (sheet) {
+        sh = el("button", "rs-btn rs-btn--sheet", "Download US Letter card sheet (PDF)"); sh.type = "button"; bar.appendChild(sh);
+      }
+      bar.appendChild(el("span", "rs-count", items.length + " printable cards"));
+      body.appendChild(bar);
+      body.appendChild(el("p", "rs-note", "Printable cards are 3.375 \u00D7 2.125 in (85.6 \u00D7 54 mm, the standard ID card size) at 600 DPI, with larger text and a bigger barcode than the digital cards." +
+        (sheet ? " The US Letter sheet puts 8 cards on each page at their true size, with crop marks (" + sheet.pages + " pages, updated " + nice(sheet.updated) + "). Print it at 100% / Actual size." : "")));
+      var grid = el("div", "rs-grid rs-grid--print");
+      items.forEach(function (it) {
+        var c = it.card, pr = it.print, box = el("div", "rs-card");
+        var img = el("img", "rs-img rs-img--print"); img.src = it.url; img.alt = "Printable ID card for " + c.name; box.appendChild(img);
+        var meta = el("div", "rs-meta");
+        meta.appendChild(el("div", "rs-name", c.name));
+        meta.appendChild(el("div", "rs-date", "Made: " + nice(pr.made)));
+        meta.appendChild(el("div", "rs-date", "Updated: " + nice(pr.updated)));
+        var dl = el("button", "rs-btn rs-btn--small", "Download PNG"); dl.type = "button";
+        dl.addEventListener("click", function () { download(it.url, pr.download); });
+        meta.appendChild(dl); box.appendChild(meta); grid.appendChild(box);
+      });
+      body.appendChild(grid);
+      all.addEventListener("click", function () {
+        saveBlob(zip(items.map(function (it) { return { name: it.print.download, data: it.bytes }; })), "application/zip", "CodaCode-Printable-ID-Cards.zip");
+      });
+      if (sh) sh.addEventListener("click", function () {
+        sh.disabled = true; var old = sh.textContent; sh.textContent = "Preparing...";
+        decryptFile(sheet.file).then(function (plain) { saveBlob(plain, "application/pdf", sheet.download); })
+          .catch(function () { alert("Couldn't open the card sheet. Try unlocking again."); })
+          .then(function () { sh.disabled = false; sh.textContent = old; });
+      });
+    }).catch(function () { msg.textContent = "Couldn't unlock the printable cards. Try locking and unlocking again."; });
   }
 
   showGate();
