@@ -2,6 +2,15 @@
   "kdf": "PBKDF2-SHA256",
   "iterations": 250000,
   "salt": "223a19aae06d420f44c9af0e0bb85629",
+  "sheet": {
+    "file": "cards/codacode-id-card-sheet-us-letter.pdf.enc",
+    "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf",
+    "sha256": "036a15a4a8ed0100074251c533580d43f25d801b03e9c237b76aa83875164e53",
+    "made": "2026-11-28",
+    "updated": "2026-11-28",
+    "cardsPerPage": 8,
+    "pages": 2
+  },
   "cards": [
     {
       "name": "Harvey",
@@ -9,7 +18,14 @@
       "file": "cards/codacode-card-01-harvey.enc",
       "sha256": "44e039c923f782671023a2e55ed5b13db0bce4b0db2cf7c44469712cdbc310a7",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-01-harvey.enc",
+        "download": "CodaCode-Print-01-Harvey.png",
+        "sha256": "048a0576b12e504fb89255d2b5d6a162a35882c7835ca813c344161cc5a15ed2",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Maxie",
@@ -17,7 +33,14 @@
       "file": "cards/codacode-card-02-maxie.enc",
       "sha256": "845fbd95f9b25a8212bebc997b086cd8284c108a77aa339e10bad17dac9177d6",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-02-maxie.enc",
+        "download": "CodaCode-Print-02-Maxie.png",
+        "sha256": "db34f3013dea0992738029f59fb9c80a35baac5aad5980b9b70766e88349b888",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Scarlett",
@@ -25,7 +48,14 @@
       "file": "cards/codacode-card-03-scarlett.enc",
       "sha256": "cda8a989ded08c63a0e9404e92dce9e026b0826099443116357b1a4510046961",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-03-scarlett.enc",
+        "download": "CodaCode-Print-03-Scarlett.png",
+        "sha256": "e0ee82b556b059bf05254ca15a1e64fc5cbf1e3d8e829f228fba9810eb2fef59",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Claire",
@@ -33,7 +63,14 @@
       "file": "cards/codacode-card-04-claire.enc",
       "sha256": "ec04cdcea5bfb49951c147557c2086de8426773c29dfea49a79c8cbdbc924e79",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-04-claire.enc",
+        "download": "CodaCode-Print-04-Claire.png",
+        "sha256": "a0ca2b368dad8c75ac15434431440e0f25f7f12cef575a257cc8eb900396afda",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Ch3rry",
@@ -41,7 +78,14 @@
       "file": "cards/codacode-card-05-ch3rry.enc",
       "sha256": "ca91fb4b7f335dcf8ecd3bb27950fd30b201b70ef38b05e5409512ac2ed99fbe",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-05-ch3rry.enc",
+        "download": "CodaCode-Print-05-Ch3rry.png",
+        "sha256": "098ca7f55b605522b49ac6a5c222b9101adc5c800dbccd49220930547186ce8d",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Amelia",
@@ -49,7 +93,14 @@
       "file": "cards/codacode-card-06-amelia.enc",
       "sha256": "9f8ce64daf4886dc479fc5b03fae69fec2244a20ee3a6b6c8ff2fb4ee8b11952",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-06-amelia.enc",
+        "download": "CodaCode-Print-06-Amelia.png",
+        "sha256": "b932a041ca2f59e60e78220cee4b8d02a7a5ca87f19fd16f13dcb6ceba66e7fc",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Sabrina",
@@ -57,7 +108,14 @@
       "file": "cards/codacode-card-07-sabrina.enc",
       "sha256": "936c9c104ca3b3167aaf8b5a61b26af5d07c38d07b1177aef18a0c9876efa7a8",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-07-sabrina.enc",
+        "download": "CodaCode-Print-07-Sabrina.png",
+        "sha256": "5dda162af86379b675aa25667a9b4709914b620ddc9c464464b3b4273da3436f",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Shay",
@@ -65,7 +123,14 @@
       "file": "cards/codacode-card-08-shay.enc",
       "sha256": "f2bbdcfc6e319c4ad5265b6247b6f1feddc3f62dc7291dfde49decf5e4fdeae6",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-08-shay.enc",
+        "download": "CodaCode-Print-08-Shay.png",
+        "sha256": "a87696f4b54f9509fe46266927cabdc5aba8a9b2e31fe846f7b070dab5be5baa",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     },
     {
       "name": "Rhyse",
@@ -73,7 +138,14 @@
       "file": "cards/codacode-card-09-rhyse.enc",
       "sha256": "2352afe9b882daf1cf7d509fab1287ed9dcfc1350ec7a1ab6c350a6322ae06b2",
       "made": "2026-11-22",
-      "updated": "2026-11-22"
+      "updated": "2026-11-22",
+      "print": {
+        "file": "cards/codacode-print-09-rhyse.enc",
+        "download": "CodaCode-Print-09-Rhyse.png",
+        "sha256": "c83f1ecf7dec9183ecf4ec8d3565cf1adb9f5eaa9a22107662e2854254092e4c",
+        "made": "2026-11-28",
+        "updated": "2026-11-28"
+      }
     }
   ]
 }

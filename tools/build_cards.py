@@ -21,6 +21,8 @@ from cryptography.hazmat.primitives import hashes
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import barcode_numbers as bn
 import wallet_pass
+import card_sheet
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "restricted"
@@ -37,7 +39,10 @@ def render(work):
     shutil.copy(ROOT / "tools" / "cards" / "logo.png", work / "logo.png")
     subprocess.run([sys.executable, str(ROOT / "tools" / "cards" / "gen.py")], cwd=work, check=True)
     subprocess.run(["node", str(ROOT / "tools" / "cards" / "shoot.js")], cwd=work, check=True)
-    return sorted(work.glob("CodaCode-Card-*.png"))
+    prints = sorted(work.glob("CodaCode-Print-*.png"))
+    for f in prints:   # tag the 600 dpi print files so printing software knows the real size
+        Image.open(f).convert("RGB").save(f, dpi=(600, 600), optimize=True)
+    return sorted(work.glob("CodaCode-Card-*.png")), prints
 
 
 def main():
@@ -52,7 +57,7 @@ def main():
     (OUT / "passes").mkdir(exist_ok=True)
 
     with tempfile.TemporaryDirectory() as t:
-        pngs = render(Path(t))
+        pngs, prints = render(Path(t))
         cards, keep = [], set()
         for png in pngs:
             data = png.read_bytes()
@@ -67,6 +72,20 @@ def main():
             made = old_c["made"] if old_c else today
             updated = old_c["updated"] if same else (today if old_c else made)
             card = {"name": name, "download": png.name, "file": enc_name, "sha256": sha, "made": made, "updated": updated}
+            # printable version (3.375 x 2.125 in, 600 dpi)
+            pp = next((x for x in prints if x.stem.split("-")[2] == png.stem.split("-")[2]), None)
+            if pp:
+                pdata = pp.read_bytes(); psha = hashlib.sha256(pdata).hexdigest()
+                penc = "cards/" + pp.stem.lower() + ".enc"
+                oldp = old_c.get("print") if old_c else None
+                psame = oldp and oldp["sha256"] == psha and (OUT / penc).exists() and not rekey
+                if not psame:
+                    iv = os.urandom(12)
+                    (OUT / penc).write_bytes(iv + AESGCM(key).encrypt(iv, pdata, None))
+                pmade = oldp["made"] if oldp else today
+                card["print"] = {"file": penc, "download": pp.name, "sha256": psha, "made": pmade,
+                                 "updated": oldp["updated"] if psame else (today if oldp else pmade)}
+                keep.add(penc)
             # Apple Wallet pass (only when the Apple certificate settings are present; otherwise keep what exists)
             num = int(png.stem.split("-")[2])
             person = next((p for p in people if p.get("num") == num), None)
@@ -84,11 +103,25 @@ def main():
                 keep.add(card["pass"])
             cards.append(card)
             keep.add(enc_name)
+        # US Letter print sheet (rebuilt only when a printable card or the layout changes)
+        sheet_sha = hashlib.sha256((card_sheet.LAYOUT_VERSION + "".join(c["print"]["sha256"] for c in cards if c.get("print"))).encode()).hexdigest()
+        sheet_enc = "cards/codacode-id-card-sheet-us-letter.pdf.enc"
+        olds = old.get("sheet")
+        ssame = olds and olds["sha256"] == sheet_sha and (OUT / sheet_enc).exists() and not rekey
+        if not ssame:
+            items = [(c["name"], next(x for x in prints if x.name == c["print"]["download"])) for c in cards if c.get("print")]
+            pdf = card_sheet.build(items)
+            iv = os.urandom(12)
+            (OUT / sheet_enc).write_bytes(iv + AESGCM(key).encrypt(iv, pdf, None))
+        sheet = {"file": sheet_enc, "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf", "sha256": sheet_sha,
+                 "made": olds["made"] if olds else today, "updated": olds["updated"] if ssame else (today if olds else today),
+                 "cardsPerPage": 8, "pages": max(1, -(-len(cards) // 8))}
+        keep.add(sheet_enc)
     for sub in ("cards", "passes"):
         for f in (OUT / sub).glob("*.enc"):
             if sub + "/" + f.name not in keep:
                 f.unlink()
-    MANIFEST.write_text(json.dumps({"kdf": "PBKDF2-SHA256", "iterations": ITER, "salt": salt.hex(), "cards": cards}, indent=2) + "\n")
+    MANIFEST.write_text(json.dumps({"kdf": "PBKDF2-SHA256", "iterations": ITER, "salt": salt.hex(), "sheet": sheet, "cards": cards}, indent=2) + "\n")
     print(f"{len(cards)} cards written ({sum(1 for c in cards if c['updated'] == today)} new or changed today)")
 
 

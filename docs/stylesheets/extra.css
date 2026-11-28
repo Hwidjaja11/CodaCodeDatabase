@@ -575,3 +575,13 @@ html:not(.coda-authed) .md-header {
 .coda-login__card button.scan-btn:hover { background: #f0f6ff; }
 [data-md-color-scheme="slate"] .coda-login__card button.scan-btn { color: #7ab0ff; background: transparent; border-color: #7ab0ff; }
 [data-md-color-scheme="slate"] .coda-login__card button.scan-btn:hover { background: #1f2c44; }
+
+/* Digital / Printable toggle */
+.rs-bar--top { justify-content: space-between; }
+.rs-toggle { display: inline-flex; border: 1px solid #bbb; border-radius: 6px; overflow: hidden; }
+.rs-tab { padding: 7px 18px; font-size: 0.85rem; cursor: pointer; color: #222; background: #fff; border: 0; }
+.rs-tab + .rs-tab { border-left: 1px solid #bbb; }
+.rs-tab--on { color: #fff; background: #1a73e8; }
+.rs-btn--sheet { background: #2fa66a; border-color: #2fa66a; }
+.rs-grid--print { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.rs-img--print { border: 1px solid #d8d8d8; border-radius: 0; }
