@@ -116,10 +116,63 @@
     return null;
   }
 
+  // ---- Apple Wallet pass files (.pkpass): a zip whose pass.json lists the pass's barcode text ----
+  function inflateRaw(bytes) {
+    var ds = new DecompressionStream("deflate-raw");
+    var w = ds.writable.getWriter(); w.write(bytes); w.close();
+    return new Response(ds.readable).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function readZipEntry(buf, wanted) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), i, eocd = -1;
+    for (i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+    if (eocd < 0) return null;
+    var count = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), dec = new TextDecoder();
+    for (i = 0; i < count; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) return null;
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true),
+          xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true),
+          name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      if (name === wanted) {
+        var lh = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = u8.subarray(lh, lh + csize);
+        return method === 0 ? Promise.resolve(data) : method === 8 ? inflateRaw(data) : null;
+      }
+      p += 46 + nlen + xlen + clen;
+    }
+    return null;
+  }
+  function scanPass(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var entry = readZipEntry(buf, "pass.json");
+      if (!entry) return null;
+      return entry.then(function (bytes) {
+        var pj = JSON.parse(new TextDecoder().decode(bytes)), c = [];
+        (pj.barcodes || []).forEach(function (b) { c.push(b.message); });
+        if (pj.barcode) c.push(pj.barcode.message);
+        c.push(pj.serialNumber);
+        for (var i = 0; i < c.length; i++) { var d = good(String(c[i] || "").replace(/\D/g, "")); if (d) return d; }
+        return null;
+      });
+    }).catch(function () { return null; });
+  }
+
+  // Other barcode types (QR, PDF417...) on a photo, only where the browser has a built-in detector.
+  function nativeDetect(img) {
+    if (!window.BarcodeDetector) return Promise.resolve(null);
+    return new BarcodeDetector().detect(img).then(function (list) {
+      for (var i = 0; i < list.length; i++) { var d = good(String(list[i].rawValue || "").replace(/\D/g, "")); if (d) return d; }
+      return null;
+    }).catch(function () { return null; });
+  }
+
   function scanFile(file) {
+    if (/\.pkpass$/i.test(file.name || "") || file.type === "application/vnd.apple.pkpass") return scanPass(file);
     return new Promise(function (resolve) {
       var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () { var r = decodeImage(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); resolve(r); };
+      img.onload = function () {
+        var r = decodeImage(img, img.naturalWidth, img.naturalHeight);
+        if (r) { URL.revokeObjectURL(url); resolve(r); return; }
+        nativeDetect(img).then(function (d) { URL.revokeObjectURL(url); resolve(d); });
+      };
       img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
       img.src = url;
     });
@@ -159,8 +212,8 @@
   function mount(container, onDigits, setStatus) {
     var row = document.createElement("div"); row.className = "scan-row";
     var cam = document.createElement("button"); cam.type = "button"; cam.className = "scan-btn"; cam.textContent = "Scan with camera";
-    var up = document.createElement("button"); up.type = "button"; up.className = "scan-btn"; up.textContent = "Upload a photo or screenshot";
-    var file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; file.hidden = true; file.className = "scan-file";
+    var up = document.createElement("button"); up.type = "button"; up.className = "scan-btn"; up.textContent = "Upload a photo, screenshot or Wallet pass";
+    var file = document.createElement("input"); file.type = "file"; file.accept = "image/*,.pkpass,application/vnd.apple.pkpass"; file.hidden = true; file.className = "scan-file";
     row.appendChild(cam); row.appendChild(up); row.appendChild(file); container.appendChild(row);
     cam.addEventListener("click", function () { setStatus("", false); openCamera(function (d) { onDigits(d); }); });
     up.addEventListener("click", function () { file.click(); });
@@ -169,7 +222,7 @@
       if (!f) return;
       setStatus("Reading the barcode...", false);
       scanFile(f).then(function (d) {
-        if (d) onDigits(d); else setStatus("Couldn't find a barcode in that picture. Make sure the whole barcode is visible and sharp.", true);
+        if (d) onDigits(d); else setStatus("Couldn't find a CodaCode barcode number in that file. For a photo, make sure the whole barcode is visible and sharp. A Wallet pass must be a CodaCode ID pass.", true);
       });
     });
   }
