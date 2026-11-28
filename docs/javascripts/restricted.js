@@ -4,6 +4,7 @@
   if (!root) return;
   var F = window.CodaFun, el = F.el;
   var urls = [];   // blob URLs, revoked on lock
+  var session = null;   // {key, base} while unlocked, used to open Wallet passes on demand
 
   function base() {
     var s = document.getElementsByTagName("script");
@@ -44,6 +45,24 @@
     return new Blob(parts.concat(central, [e.buffer]), { type: "application/zip" });
   }
 
+  function decryptFile(path) {
+    return fetch(session.base + path).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      var u = new Uint8Array(buf);
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, session.key, u.slice(12));
+    });
+  }
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function addToWallet(card, btn) {
+    btn.disabled = true; var old = btn.textContent; btn.textContent = "Preparing...";
+    decryptFile(card.pass).then(function (plain) {
+      var url = URL.createObjectURL(new Blob([plain], { type: "application/vnd.apple.pkpass" }));
+      if (IOS) { location.href = url; }                      // iPhone/iPad open the "Add to Apple Wallet" sheet
+      else { download(url, card.download.replace(/\.png$/, ".pkpass")); }   // other devices save the file to send to an iPhone
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    }).catch(function () { alert("Couldn't open that pass. Try unlocking again."); })
+      .then(function () { btn.disabled = false; btn.textContent = old; });
+  }
+
   function download(url, name) {
     var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
@@ -55,6 +74,7 @@
       return crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]).then(function (k) {
         return crypto.subtle.deriveKey({ name: "PBKDF2", salt: hex(m.salt), iterations: m.iterations, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
       }).then(function (key) {
+        session = { key: key, base: b };
         var out = [], chain = Promise.resolve();
         m.cards.forEach(function (c, i) {
           chain = chain.then(function () {
@@ -98,6 +118,9 @@
     bar.appendChild(all); bar.appendChild(lock);
     bar.appendChild(el("span", "rs-count", items.length + " ID cards"));
     root.appendChild(bar);
+    if (!items.some(function (it) { return it.card.pass; })) {
+      root.appendChild(el("p", "rs-note", "Add to Apple Wallet is switched off until the studio's Apple Developer pass certificate is set up."));
+    }
 
     var grid = el("div", "rs-grid");
     items.forEach(function (it) {
@@ -110,7 +133,11 @@
       meta.appendChild(el("div", "rs-date", "Updated: " + nice(c.updated)));
       var dl = el("button", "rs-btn rs-btn--small", "Download PNG"); dl.type = "button";
       dl.addEventListener("click", function () { download(url, c.download); });
-      meta.appendChild(dl); box.appendChild(meta); grid.appendChild(box);
+      meta.appendChild(dl);
+      var wl = el("button", "rs-btn rs-btn--small rs-btn--wallet", "Add to Apple Wallet"); wl.type = "button";
+      if (c.pass) { wl.addEventListener("click", function () { addToWallet(c, wl); }); }
+      else { wl.disabled = true; wl.title = "Needs the Apple Developer pass certificate (not set up yet)"; }
+      meta.appendChild(wl); box.appendChild(meta); grid.appendChild(box);
     });
     root.appendChild(grid);
 
@@ -118,7 +145,7 @@
       var blob = zip(items.map(function (it) { return { name: it.card.download, data: it.bytes }; }));
       var u = URL.createObjectURL(blob); download(u, "CodaCode-ID-Cards.zip"); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
     });
-    lock.addEventListener("click", function () { urls.forEach(URL.revokeObjectURL, URL); urls = []; showGate(); });
+    lock.addEventListener("click", function () { urls.forEach(URL.revokeObjectURL, URL); urls = []; session = null; showGate(); });
   }
 
   showGate();

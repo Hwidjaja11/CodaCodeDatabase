@@ -18,6 +18,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import barcode_numbers as bn
+import wallet_pass
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "restricted"
 MANIFEST = OUT / "cards.json"
@@ -44,6 +48,8 @@ def main():
     salt = bytes.fromhex(old["salt"]) if old.get("salt") and not rekey else os.urandom(16)
     key = derive(password, salt)
     today = datetime.date.today().isoformat()
+    people, codes = bn.load()
+    (OUT / "passes").mkdir(exist_ok=True)
 
     with tempfile.TemporaryDirectory() as t:
         pngs = render(Path(t))
@@ -60,11 +66,28 @@ def main():
                 (OUT / enc_name).write_bytes(iv + AESGCM(key).encrypt(iv, data, None))
             made = old_c["made"] if old_c else today
             updated = old_c["updated"] if same else (today if old_c else made)
-            cards.append({"name": name, "download": png.name, "file": enc_name, "sha256": sha, "made": made, "updated": updated})
+            card = {"name": name, "download": png.name, "file": enc_name, "sha256": sha, "made": made, "updated": updated}
+            # Apple Wallet pass (only when the Apple certificate settings are present; otherwise keep what exists)
+            num = int(png.stem.split("-")[2])
+            person = next((p for p in people if p.get("num") == num), None)
+            if wallet_pass.configured() and person:
+                digits = bn.barcode_number(person, codes)
+                pass_bytes, pj_sha = wallet_pass.build(person, digits)
+                pass_enc = "passes/" + png.stem.lower() + ".pkpass.enc"
+                if rekey or not old_c or old_c.get("passSha256") != pj_sha or not (OUT / pass_enc).exists():
+                    iv = os.urandom(12)
+                    (OUT / pass_enc).write_bytes(iv + AESGCM(key).encrypt(iv, pass_bytes, None))
+                card["pass"], card["passSha256"] = pass_enc, pj_sha
+            elif old_c and old_c.get("pass"):
+                card["pass"], card["passSha256"] = old_c["pass"], old_c["passSha256"]
+            if card.get("pass"):
+                keep.add(card["pass"])
+            cards.append(card)
             keep.add(enc_name)
-    for f in (OUT / "cards").glob("*.enc"):
-        if "cards/" + f.name not in keep:
-            f.unlink()
+    for sub in ("cards", "passes"):
+        for f in (OUT / sub).glob("*.enc"):
+            if sub + "/" + f.name not in keep:
+                f.unlink()
     MANIFEST.write_text(json.dumps({"kdf": "PBKDF2-SHA256", "iterations": ITER, "salt": salt.hex(), "cards": cards}, indent=2) + "\n")
     print(f"{len(cards)} cards written ({sum(1 for c in cards if c['updated'] == today)} new or changed today)")
 

@@ -65,6 +65,7 @@ extra_javascript:
   - javascripts/accounts.js
   - javascripts/settings.js
   - javascripts/barcode-core.js
+  - javascripts/scan.js
   - javascripts/auth.js
   - javascripts/directory.js
   - javascripts/barcode.js

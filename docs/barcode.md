@@ -3,7 +3,7 @@ title: Barcode Lookup
 ---
 # Barcode Lookup
 
-Type the 16-digit number printed under a CodaCode Studio ID barcode to see the main details for that person and open their page.
+Type the 16-digit number printed under a CodaCode Studio ID barcode to see the main details for that person and open their page. You can also scan the barcode with your camera, or upload a photo or screenshot of your ID card or Apple Wallet pass.
 
 <div id="barcode-lookup" class="bc">
 <form id="bc-form" class="bc-form" autocomplete="off">
