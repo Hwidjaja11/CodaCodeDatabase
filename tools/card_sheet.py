@@ -18,11 +18,12 @@ GRID_W = COLS * CARD_W + (COLS - 1) * GAP_X       # 10.425 in
 GRID_H = ROWS * CARD_H + (ROWS - 1) * GAP_Y       # 7.175 in
 X0 = (PAGE_W - GRID_W) / 2                        # about 0.29 in side margins (inside most printers' safe area)
 TOP = PAGE_H - (PAGE_H - GRID_H) / 2              # grid top edge, about 0.66 in from the top
-LAYOUT_VERSION = "3"
+LAYOUT_VERSION = "4"
 
 
-def build(cards):
-    """cards: list of (name, png_path). Returns the PDF as bytes."""
+def build(cards, cut_lines=False):
+    """cards: list of (name, png_path). cut_lines=True draws a thin gray outline around each card
+    instead of crop marks. Returns the PDF as bytes."""
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(PAGE_W, PAGE_H), invariant=1)
     c.setTitle("CodaCode Studio ID cards - US Letter print sheet")
@@ -36,6 +37,14 @@ def build(cards):
             x = X0 + col * (CARD_W + GAP_X)
             y = TOP - (row + 1) * CARD_H - row * GAP_Y
             c.drawImage(ImageReader(path), x, y, width=CARD_W, height=CARD_H)
+        if cut_lines:
+            c.setLineWidth(0.5); c.setStrokeGray(0.55); c.setDash(3, 2)
+            for k in range(len(cards[pg * per:(pg + 1) * per])):
+                col, row = k % COLS, k // COLS
+                c.rect(X0 + col * (CARD_W + GAP_X), TOP - (row + 1) * CARD_H - row * GAP_Y, CARD_W, CARD_H, stroke=1, fill=0)
+            c.setDash()
+            c.showPage()
+            continue
         # crop marks in the outer margins, lined up with every card edge
         c.setLineWidth(0.5); c.setStrokeGray(0.0)
         for i in range(COLS):

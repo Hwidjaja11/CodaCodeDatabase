@@ -103,25 +103,29 @@ def main():
                 keep.add(card["pass"])
             cards.append(card)
             keep.add(enc_name)
-        # US Letter print sheet (rebuilt only when a printable card or the layout changes)
-        sheet_sha = hashlib.sha256((card_sheet.LAYOUT_VERSION + "".join(c["print"]["sha256"] for c in cards if c.get("print"))).encode()).hexdigest()
-        sheet_enc = "cards/codacode-id-card-sheet-us-letter.pdf.enc"
-        olds = old.get("sheet")
-        ssame = olds and olds["sha256"] == sheet_sha and (OUT / sheet_enc).exists() and not rekey
-        if not ssame:
-            items = [(c["name"], next(x for x in prints if x.name == c["print"]["download"])) for c in cards if c.get("print")]
-            pdf = card_sheet.build(items)
-            iv = os.urandom(12)
-            (OUT / sheet_enc).write_bytes(iv + AESGCM(key).encrypt(iv, pdf, None))
-        sheet = {"file": sheet_enc, "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf", "sha256": sheet_sha,
-                 "made": olds["made"] if olds else today, "updated": olds["updated"] if ssame else (today if olds else today),
-                 "cardsPerPage": card_sheet.COLS * card_sheet.ROWS, "pages": max(1, -(-len(cards) // (card_sheet.COLS * card_sheet.ROWS)))}
-        keep.add(sheet_enc)
+        # US Letter print sheets (rebuilt only when a printable card or the layout changes)
+        def make_sheet(tag, fname, dl, cut):
+            sha = hashlib.sha256((card_sheet.LAYOUT_VERSION + tag + "".join(c["print"]["sha256"] for c in cards if c.get("print"))).encode()).hexdigest()
+            enc = "cards/" + fname
+            o = old.get(tag)
+            same = o and o["sha256"] == sha and (OUT / enc).exists() and not rekey
+            if not same:
+                items = [(c["name"], next(x for x in prints if x.name == c["print"]["download"])) for c in cards if c.get("print")]
+                pdf = card_sheet.build(items, cut_lines=cut)
+                iv = os.urandom(12)
+                (OUT / enc).write_bytes(iv + AESGCM(key).encrypt(iv, pdf, None))
+            keep.add(enc)
+            return {"file": enc, "download": dl, "sha256": sha, "made": o["made"] if o else today,
+                    "updated": o["updated"] if same else today,
+                    "cardsPerPage": card_sheet.COLS * card_sheet.ROWS,
+                    "pages": max(1, -(-len(cards) // (card_sheet.COLS * card_sheet.ROWS)))}
+        sheet = make_sheet("sheet", "codacode-id-card-sheet-us-letter.pdf.enc", "CodaCode-ID-Card-Sheet-US-Letter.pdf", False)
+        sheetCut = make_sheet("sheetCut", "codacode-id-card-sheet-us-letter-cut-lines.pdf.enc", "CodaCode-ID-Card-Sheet-US-Letter-Cut-Lines.pdf", True)
     for sub in ("cards", "passes"):
         for f in (OUT / sub).glob("*.enc"):
             if sub + "/" + f.name not in keep:
                 f.unlink()
-    MANIFEST.write_text(json.dumps({"kdf": "PBKDF2-SHA256", "iterations": ITER, "salt": salt.hex(), "sheet": sheet, "cards": cards}, indent=2) + "\n")
+    MANIFEST.write_text(json.dumps({"kdf": "PBKDF2-SHA256", "iterations": ITER, "salt": salt.hex(), "sheet": sheet, "sheetCut": sheetCut, "cards": cards}, indent=2) + "\n")
     print(f"{len(cards)} cards written ({sum(1 for c in cards if c['updated'] == today)} new or changed today)")
 
 

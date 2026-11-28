@@ -5,7 +5,16 @@
   "sheet": {
     "file": "cards/codacode-id-card-sheet-us-letter.pdf.enc",
     "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf",
-    "sha256": "dd5eb679ba3a022fb1d1074436aba9742677991c75650d4bba9193029105fa8b",
+    "sha256": "a23ae1a841b61cf70f85e4d60db6ecf27519f909e930ca22fa77ed7be3c742fb",
+    "made": "2026-11-28",
+    "updated": "2026-11-28",
+    "cardsPerPage": 9,
+    "pages": 1
+  },
+  "sheetCut": {
+    "file": "cards/codacode-id-card-sheet-us-letter-cut-lines.pdf.enc",
+    "download": "CodaCode-ID-Card-Sheet-US-Letter-Cut-Lines.pdf",
+    "sha256": "8cc64d3d5813c7edc3444bc0f1f5fe907e883d8c90c8212b3587a4dda40cbcba",
     "made": "2026-11-28",
     "updated": "2026-11-28",
     "cardsPerPage": 9,
