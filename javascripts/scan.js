@@ -218,12 +218,27 @@
       actx = actx || new AC(); if (actx.state === "suspended") actx.resume();
       var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
       o.type = "square"; o.frequency.value = 1800;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.setValueAtTime(0.12, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.01); g.gain.setValueAtTime(0.06, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
       o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.14);
     } catch (e) {}
   }
+  // Called inside a tap/click so the browser (iPhone especially) lets the ding play later, when the scan finishes.
+  function prime() {
+    try {
+      if (!ding) { ding = new Audio(DING_URL); ding.preload = "auto"; ding.volume = 1; }
+      ding.muted = true;
+      var p = ding.play();
+      var done = function () { ding.pause(); ding.currentTime = 0; ding.muted = false; };
+      if (p && p.then) p.then(done, function () { ding.muted = false; }); else done();
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { actx = actx || new AC(); if (actx.state === "suspended") actx.resume(); }
+    } catch (e) {}
+  }
   function playDing() {
-    try { ding = ding || new Audio(DING_URL); ding.currentTime = 0; var p = ding.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    try {
+      ding = ding || new Audio(DING_URL); ding.muted = false; ding.volume = 1; ding.currentTime = 0;
+      var p = ding.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
   }
   function success() {
     beep();
@@ -249,8 +264,8 @@
     var up = document.createElement("button"); up.type = "button"; up.className = "scan-btn"; up.textContent = "Upload a photo, screenshot or Wallet pass";
     var file = document.createElement("input"); file.type = "file"; file.accept = "image/*,.pkpass,application/vnd.apple.pkpass"; file.hidden = true; file.className = "scan-file";
     row.appendChild(cam); row.appendChild(up); row.appendChild(file); container.appendChild(row);
-    cam.addEventListener("click", function () { setStatus("", false); openCamera(function (d) { onDigits(d); }); });
-    up.addEventListener("click", function () { file.click(); });
+    cam.addEventListener("click", function () { prime(); setStatus("", false); openCamera(function (d) { onDigits(d); }); });
+    up.addEventListener("click", function () { prime(); file.click(); });
     file.addEventListener("change", function () {
       var f = file.files && file.files[0]; file.value = "";
       if (!f) return;
