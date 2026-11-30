@@ -207,9 +207,43 @@
     }, function () { msg.textContent = "Couldn't open the camera. Allow camera access, or use \"Upload a photo\" instead."; });
   }
 
+
+  // ---- Success feedback: a beep, then an animated check circle with a "ding" ----
+  var SCRIPT = document.currentScript && document.currentScript.src;
+  var DING_URL = SCRIPT ? new URL("../sounds/scan-success.mp3", SCRIPT).href : "sounds/scan-success.mp3";
+  var actx = null, ding = null;
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = actx || new AC(); if (actx.state === "suspended") actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = "square"; o.frequency.value = 1800;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.setValueAtTime(0.12, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.14);
+    } catch (e) {}
+  }
+  function playDing() {
+    try { ding = ding || new Audio(DING_URL); ding.currentTime = 0; var p = ding.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function success() {
+    beep();
+    setTimeout(function () {
+      playDing();
+      var old = document.querySelector(".scan-ok"); if (old) old.remove();
+      var box = document.createElement("div"); box.className = "scan-ok"; box.setAttribute("role", "status"); box.setAttribute("aria-label", "Barcode scanned");
+      box.innerHTML = '<svg viewBox="0 0 100 100" width="150" height="150" aria-hidden="true">' +
+        '<circle class="scan-ok__ring" cx="50" cy="50" r="42" fill="none" stroke="#34c759" stroke-width="6" stroke-linecap="round"/>' +
+        '<path class="scan-ok__tick" d="M30 52 L45 66 L71 36" fill="none" stroke="#34c759" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      document.body.appendChild(box);
+      setTimeout(function () { box.classList.add("scan-ok--out"); }, 1500);
+      setTimeout(function () { box.remove(); }, 1900);
+    }, 220);
+  }
+
   // Adds "Scan with camera" and "Upload a photo or screenshot" buttons into `container`.
   // onDigits(digits) is called with the 16 digits; setStatus(text, isError) shows messages.
-  function mount(container, onDigits, setStatus) {
+  function mount(container, onDigitsRaw, setStatus) {
+    function onDigits(d) { success(); onDigitsRaw(d); }
     var row = document.createElement("div"); row.className = "scan-row";
     var cam = document.createElement("button"); cam.type = "button"; cam.className = "scan-btn"; cam.textContent = "Scan with camera";
     var up = document.createElement("button"); up.type = "button"; up.className = "scan-btn"; up.textContent = "Upload a photo, screenshot or Wallet pass";
@@ -227,5 +261,5 @@
     });
   }
 
-  window.CodaScan = { decodeGray: decodeGray, decodeCanvas: decodeCanvas, scanFile: scanFile, mount: mount };
+  window.CodaScan = { decodeGray: decodeGray, decodeCanvas: decodeCanvas, scanFile: scanFile, mount: mount, success: success };
 })();

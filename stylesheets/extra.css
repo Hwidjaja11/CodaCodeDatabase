@@ -585,3 +585,16 @@ html:not(.coda-authed) .md-header {
 .rs-btn--sheet { background: #2fa66a; border-color: #2fa66a; }
 .rs-grid--print { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 .rs-img--print { border: 1px solid #d8d8d8; border-radius: 0; }
+
+/* Scan success: check circle */
+.scan-ok { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: scan-ok-in .18s ease-out both; }
+.scan-ok svg { background: rgba(255,255,255,.96); border-radius: 28px; padding: 22px; width: 190px; height: 190px; box-shadow: 0 10px 40px rgba(0,0,0,.28); animation: scan-ok-pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+[data-md-color-scheme="slate"] .scan-ok svg { background: rgba(38,40,46,.97); }
+.scan-ok__ring { stroke-dasharray: 264; stroke-dashoffset: 264; animation: scan-ok-draw .5s .05s ease-out forwards; }
+.scan-ok__tick { stroke-dasharray: 70; stroke-dashoffset: 70; animation: scan-ok-draw .35s .42s ease-out forwards; }
+.scan-ok--out { animation: scan-ok-out .4s ease-in both; }
+@keyframes scan-ok-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scan-ok-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes scan-ok-pop { from { transform: scale(.6); } to { transform: scale(1); } }
+@keyframes scan-ok-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .scan-ok svg, .scan-ok__ring, .scan-ok__tick { animation: none; stroke-dashoffset: 0; } }
