@@ -67,7 +67,7 @@
   }
 
   // Runs only when Look up is clicked or Enter is pressed (never while typing).
-  function lookup() {
+  function lookup(celebrate) {
     var digits = input.value.replace(/\D/g, "");
     if (!digits) { problem("Type the 16-digit barcode number first."); return; }
     if (digits.length < 16) { problem("That's only " + digits.length + " digits. A barcode number has 16."); return; }
@@ -81,17 +81,18 @@
     var p = people.filter(function (x) { return x.num === num; })[0];
     if (!p) { problem("No matching barcode: no one in the database is linked to that number."); return; }
     show(p, codeFor(p) === digits, digits);
+    if (celebrate && window.CodaScan) window.CodaScan.success();   // beep, check circle and ding when a person is found
   }
 
-  document.getElementById("bc-form").addEventListener("submit", function (e) { e.preventDefault(); lookup(); });
+  document.getElementById("bc-form").addEventListener("submit", function (e) { e.preventDefault(); if (window.CodaScan) window.CodaScan.prime(); lookup(true); });
   // Editing the number hides any earlier result until you look it up again.
   input.addEventListener("input", function () { result.textContent = ""; msg.textContent = ""; msg.className = "bc-msg"; });
   if (window.CodaScan) {
     var scanBox = document.createElement("div");
     document.getElementById("bc-form").insertAdjacentElement("afterend", scanBox);
     window.CodaScan.mount(scanBox, function (digits) {
-      input.value = CB.grouped(digits); lookup();
-    }, function (text, isErr) { result.textContent = ""; msg.className = "bc-msg" + (isErr ? " bc-msg--error" : ""); msg.textContent = text; });
+      input.value = CB.grouped(digits); lookup(true);
+    }, function (text, isErr) { result.textContent = ""; msg.className = "bc-msg" + (isErr ? " bc-msg--error" : ""); msg.textContent = text; }, { silent: true });
   }
   document.getElementById("bc-clear").addEventListener("click", function () {
     input.value = ""; result.textContent = ""; msg.textContent = ""; msg.className = "bc-msg"; input.focus();

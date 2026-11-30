@@ -257,8 +257,8 @@
 
   // Adds "Scan with camera" and "Upload a photo or screenshot" buttons into `container`.
   // onDigits(digits) is called with the 16 digits; setStatus(text, isError) shows messages.
-  function mount(container, onDigitsRaw, setStatus) {
-    function onDigits(d) { success(); onDigitsRaw(d); }
+  function mount(container, onDigitsRaw, setStatus, opts) {
+    function onDigits(d) { if (!(opts && opts.silent)) success(); onDigitsRaw(d); }
     var row = document.createElement("div"); row.className = "scan-row";
     var cam = document.createElement("button"); cam.type = "button"; cam.className = "scan-btn"; cam.textContent = "Scan with camera";
     var up = document.createElement("button"); up.type = "button"; up.className = "scan-btn"; up.textContent = "Upload a photo, screenshot or Wallet pass";
@@ -276,5 +276,5 @@
     });
   }
 
-  window.CodaScan = { decodeGray: decodeGray, decodeCanvas: decodeCanvas, scanFile: scanFile, mount: mount, success: success };
+  window.CodaScan = { decodeGray: decodeGray, decodeCanvas: decodeCanvas, scanFile: scanFile, mount: mount, success: success, prime: prime };
 })();
