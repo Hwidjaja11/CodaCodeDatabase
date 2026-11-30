@@ -223,8 +223,16 @@
     } catch (e) {}
   }
   // Called inside a tap/click so the browser (iPhone especially) lets the ding play later, when the scan finishes.
+  var failSnd = null, FAIL_URL = SCRIPT ? new URL("../sounds/scan-error.mp3", SCRIPT).href : "sounds/scan-error.mp3";
+  function primeOne(a) {
+    a.muted = true;
+    var p = a.play(), done = function () { a.pause(); a.currentTime = 0; a.muted = false; };
+    if (p && p.then) p.then(done, function () { a.muted = false; }); else done();
+  }
   function prime() {
     try {
+      if (!failSnd) { failSnd = new Audio(FAIL_URL); failSnd.preload = "auto"; failSnd.volume = 1; }
+      primeOne(failSnd);
       if (!ding) { ding = new Audio(DING_URL); ding.preload = "auto"; ding.volume = 1; }
       ding.muted = true;
       var p = ding.play();
@@ -283,9 +291,12 @@
     setTimeout(playDing, 650);
     popup("ok", "", 650, 1700);
   }
-  // Barcode not recognized: low "EHH" buzzer and a red X.
+  // Barcode not recognized: the "failed" sound and a red X.
   function error(caption) {
-    tones([[190, 0, 0.22, "sawtooth", 0.13, 170], [150, 0.26, 0.42, "sawtooth", 0.13, 110]]);
+    try {
+      failSnd = failSnd || new Audio(FAIL_URL); failSnd.muted = false; failSnd.volume = 1; failSnd.currentTime = 0;
+      var fp = failSnd.play(); if (fp && fp.catch) fp.catch(function () {});
+    } catch (e) {}
     popup("error", caption || "Not recognized", 0, 2000);
   }
   // Barcode recognized but out of date: two-tone alert and an amber warning.
