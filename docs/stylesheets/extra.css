@@ -586,15 +586,22 @@ html:not(.coda-authed) .md-header {
 .rs-grid--print { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 .rs-img--print { border: 1px solid #d8d8d8; border-radius: 0; }
 
-/* Scan success: check circle */
-.scan-ok { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: scan-ok-in .18s ease-out both; }
-.scan-ok svg { background: rgba(255,255,255,.96); border-radius: 24px; padding: 16px; width: 132px; height: 132px; box-shadow: 0 10px 40px rgba(0,0,0,.28); animation: scan-ok-pop .45s cubic-bezier(.2,1.4,.4,1) both; }
-[data-md-color-scheme="slate"] .scan-ok svg { background: rgba(38,40,46,.97); }
+/* Scan result popups: success check, error X, warning triangle */
+.scan-ok { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: scan-ok-in .18s ease-out both; }
+.scan-ok__card { background: rgba(255,255,255,.97); border-radius: 24px; padding: 16px 22px; min-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.28); animation: scan-ok-pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+.scan-ok__card svg { width: 100px; height: 100px; }
+.scan-ok__text { font-size: 17px; font-weight: 700; color: #222; text-align: center; }
+.scan-ok--error .scan-ok__text { color: #d63027; } .scan-ok--warn .scan-ok__text { color: #c46f00; }
+[data-md-color-scheme="slate"] .scan-ok__card { background: rgba(38,40,46,.97); }
+[data-md-color-scheme="slate"] .scan-ok__text { color: #eee; }
+.scan-ok--error.scan-ok .scan-ok__card { animation: scan-ok-pop .45s cubic-bezier(.2,1.4,.4,1) both, scan-ok-shake .4s .3s ease-in-out; }
 .scan-ok__ring { stroke-dasharray: 264; stroke-dashoffset: 264; animation: scan-ok-draw .5s .05s ease-out forwards; }
 .scan-ok__tick { stroke-dasharray: 70; stroke-dashoffset: 70; animation: scan-ok-draw .35s .42s ease-out forwards; }
+.scan-ok__dot { opacity: 0; animation: scan-ok-in .2s .55s forwards; }
 .scan-ok--out { animation: scan-ok-out .4s ease-in both; }
 @keyframes scan-ok-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scan-ok-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes scan-ok-pop { from { transform: scale(.6); } to { transform: scale(1); } }
 @keyframes scan-ok-draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .scan-ok svg, .scan-ok__ring, .scan-ok__tick { animation: none; stroke-dashoffset: 0; } }
+@keyframes scan-ok-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .scan-ok__card, .scan-ok__ring, .scan-ok__tick { animation: none !important; stroke-dashoffset: 0; } .scan-ok__dot { animation: none; opacity: 1; } }

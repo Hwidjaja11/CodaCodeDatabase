@@ -75,13 +75,16 @@
     if (!codes) { problem("Still loading, try again in a second."); return; }
     if (mod97(digits.slice(0, 14)) !== Number(digits.slice(14))) {
       problem("That number doesn't look right (the check digits don't match). Check for a typo.");
+      if (celebrate && window.CodaScan) window.CodaScan.error("Not recognized");
       return;
     }
     var num = Number(digits.slice(0, 2));
     var p = people.filter(function (x) { return x.num === num; })[0];
-    if (!p) { problem("No matching barcode: no one in the database is linked to that number."); return; }
+    if (!p) { problem("No matching barcode: no one in the database is linked to that number."); if (celebrate && window.CodaScan) window.CodaScan.error("Not recognized"); return; }
     show(p, codeFor(p) === digits, digits);
-    if (celebrate && window.CodaScan) window.CodaScan.success();   // beep, check circle and ding when a person is found
+    if (celebrate && window.CodaScan) {
+      if (codeFor(p) === digits) window.CodaScan.success(); else window.CodaScan.warn("Out of date");   // found: beep + ding; outdated: warning
+    }
   }
 
   document.getElementById("bc-form").addEventListener("submit", function (e) { e.preventDefault(); if (window.CodaScan) window.CodaScan.prime(); lookup(true); });
@@ -92,7 +95,7 @@
     document.getElementById("bc-form").insertAdjacentElement("afterend", scanBox);
     window.CodaScan.mount(scanBox, function (digits) {
       input.value = CB.grouped(digits); lookup(true);
-    }, function (text, isErr) { result.textContent = ""; msg.className = "bc-msg" + (isErr ? " bc-msg--error" : ""); msg.textContent = text; }, { silent: true });
+    }, function (text, isErr) { result.textContent = ""; msg.className = "bc-msg" + (isErr ? " bc-msg--error" : ""); msg.textContent = text; }, { silent: true });  // lookup() plays its own sound
   }
   document.getElementById("bc-clear").addEventListener("click", function () {
     input.value = ""; result.textContent = ""; msg.textContent = ""; msg.className = "bc-msg"; input.focus();

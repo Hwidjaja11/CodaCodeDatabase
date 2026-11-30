@@ -240,19 +240,58 @@
       var p = ding.play(); if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
-  function success() {
-    beep();
+  // Short synthesized tones: [frequency Hz, start s, length s, wave, volume]
+  function tones(list) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = actx || new AC(); if (actx.state === "suspended") actx.resume();
+      var t0 = actx.currentTime;
+      list.forEach(function (n) {
+        var o = actx.createOscillator(), g = actx.createGain(), t = t0 + n[1];
+        o.type = n[3]; o.frequency.setValueAtTime(n[0], t);
+        if (n[5]) o.frequency.linearRampToValueAtTime(n[5], t + n[2]);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(n[4], t + 0.015);
+        g.gain.setValueAtTime(n[4], t + n[2] - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  var ICONS = {
+    ok: '<circle class="scan-ok__ring" cx="50" cy="50" r="42" fill="none" stroke="#34c759" stroke-width="6" stroke-linecap="round"/>' +
+        '<path class="scan-ok__tick" d="M30 52 L45 66 L71 36" fill="none" stroke="#34c759" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+    error: '<circle class="scan-ok__ring" cx="50" cy="50" r="42" fill="none" stroke="#ff3b30" stroke-width="6" stroke-linecap="round" style="stroke:#ff3b30"/>' +
+        '<path class="scan-ok__tick" d="M35 35 L65 65 M65 35 L35 65" fill="none" stroke="#ff3b30" stroke-width="7" stroke-linecap="round"/>',
+    warn: '<path class="scan-ok__ring" d="M50 12 L90 82 L10 82 Z" fill="none" stroke="#ff9500" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" style="stroke-dasharray:264"/>' +
+        '<path class="scan-ok__tick" d="M50 38 L50 60" fill="none" stroke="#ff9500" stroke-width="7" stroke-linecap="round"/>' +
+        '<circle class="scan-ok__dot" cx="50" cy="72" r="4.2" fill="#ff9500"/>'
+  };
+  function popup(kind, caption, delay, hold) {
     setTimeout(function () {
-      playDing();
       var old = document.querySelector(".scan-ok"); if (old) old.remove();
-      var box = document.createElement("div"); box.className = "scan-ok"; box.setAttribute("role", "status"); box.setAttribute("aria-label", "Barcode scanned");
-      box.innerHTML = '<svg viewBox="0 0 100 100" width="150" height="150" aria-hidden="true">' +
-        '<circle class="scan-ok__ring" cx="50" cy="50" r="42" fill="none" stroke="#34c759" stroke-width="6" stroke-linecap="round"/>' +
-        '<path class="scan-ok__tick" d="M30 52 L45 66 L71 36" fill="none" stroke="#34c759" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var box = document.createElement("div"); box.className = "scan-ok scan-ok--" + kind; box.setAttribute("role", "status");
+      box.setAttribute("aria-label", caption || "Barcode scanned");
+      box.innerHTML = '<div class="scan-ok__card"><svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">' + ICONS[kind] + '</svg>' +
+        (caption ? '<div class="scan-ok__text">' + caption + '</div>' : '') + '</div>';
       document.body.appendChild(box);
-      setTimeout(function () { box.classList.add("scan-ok--out"); }, 1500);
-      setTimeout(function () { box.remove(); }, 1900);
-    }, 220);
+      setTimeout(function () { box.classList.add("scan-ok--out"); }, hold);
+      setTimeout(function () { box.remove(); }, hold + 400);
+    }, delay);
+  }
+  // Barcode found: beep, a short pause, then the check circle with the "ding".
+  function success() {
+    tones([[1800, 0, 0.13, "square", 0.05]]);
+    setTimeout(playDing, 650);
+    popup("ok", "", 650, 1700);
+  }
+  // Barcode not recognized: low "EHH" buzzer and a red X.
+  function error(caption) {
+    tones([[190, 0, 0.22, "sawtooth", 0.13, 170], [150, 0.26, 0.42, "sawtooth", 0.13, 110]]);
+    popup("error", caption || "Not recognized", 0, 2000);
+  }
+  // Barcode recognized but out of date: two-tone alert and an amber warning.
+  function warn(caption) {
+    tones([[740, 0, 0.16, "triangle", 0.16], [520, 0.2, 0.3, "triangle", 0.16]]);
+    popup("warn", caption || "Out of date", 0, 2200);
   }
 
   // Adds "Scan with camera" and "Upload a photo or screenshot" buttons into `container`.
@@ -271,10 +310,10 @@
       if (!f) return;
       setStatus("Reading the barcode...", false);
       scanFile(f).then(function (d) {
-        if (d) onDigits(d); else setStatus("Couldn't find a CodaCode barcode number in that file. For a photo, make sure the whole barcode is visible and sharp. A Wallet pass must be a CodaCode ID pass.", true);
+        if (d) onDigits(d); else { error("Not recognized"); setStatus("Couldn't find a CodaCode barcode number in that file. For a photo, make sure the whole barcode is visible and sharp. A Wallet pass must be a CodaCode ID pass.", true); }
       });
     });
   }
 
-  window.CodaScan = { decodeGray: decodeGray, decodeCanvas: decodeCanvas, scanFile: scanFile, mount: mount, success: success, prime: prime };
+  window.CodaScan = { decodeGray: decodeGray, decodeCanvas: decodeCanvas, scanFile: scanFile, mount: mount, success: success, error: error, warn: warn, prime: prime };
 })();
