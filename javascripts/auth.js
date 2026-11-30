@@ -288,9 +288,10 @@
       catch (e) { error.textContent = "Couldn't load the barcode list. Try again."; submit.disabled = false; return; }
       var num = Number(digits.slice(0, 2));
       var person = data.people.filter(function (p) { return p.num === num; })[0];
-      if (!person) { fail("No one is linked to that barcode number."); return; }
+      if (!person) { fail("No one is linked to that barcode number."); if (window.CodaScan) window.CodaScan.error("Not recognized"); return; }
       if (CB.codeFor(person, data.codes) !== digits) {
         fail("That card is out of date. Ask for a new one, or sign in with your username.");
+        if (window.CodaScan) window.CodaScan.warn("Out of date");
         return;
       }
       var first = person.name.replace(/\s*\(Alias\)/, "");
