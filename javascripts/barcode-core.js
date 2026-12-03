@@ -25,8 +25,10 @@
       var mask = 0;
       p.departments.forEach(function (d) { mask += codes.departments[d] || 0; });
       var s = pad(p.num, 2) + (p.rank || 0) + pad(mask, 2) + (p.all ? 1 : 0);
+      var skip = p.notOnBarcode || [];   // roles listed here are not encoded in the number
+      var roles = p.roles.filter(function (x) { return skip.indexOf(x) < 0; });
       for (var i = 0; i < 4; i++) {
-        var r = p.roles[i];
+        var r = roles[i];
         s += pad(r ? codes.roles.indexOf(r) + 1 : 0, 2);
       }
       return s + pad(mod97(s), 2);

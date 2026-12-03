@@ -156,6 +156,7 @@
       meta.appendChild(el("div", "rs-name", c.name));
       meta.appendChild(el("div", "rs-date", "Made: " + nice(c.made)));
       meta.appendChild(el("div", "rs-date", "Updated: " + nice(c.updated)));
+      if (c.note) meta.appendChild(el("div", "rs-note", "Note: " + c.note));
       var dl = el("button", "rs-btn rs-btn--small", "Download PNG"); dl.type = "button";
       dl.addEventListener("click", function () { download(it.url, c.download); });
       meta.appendChild(dl);
@@ -213,6 +214,7 @@
         meta.appendChild(el("div", "rs-name", c.name));
         meta.appendChild(el("div", "rs-date", "Made: " + nice(pr.made)));
         meta.appendChild(el("div", "rs-date", "Updated: " + nice(pr.updated)));
+        if (c.note) meta.appendChild(el("div", "rs-note", "Note: " + c.note));
         var dl = el("button", "rs-btn rs-btn--small", "Download PNG"); dl.type = "button";
         dl.addEventListener("click", function () { download(it.url, pr.download); });
         meta.appendChild(dl); box.appendChild(meta); grid.appendChild(box);

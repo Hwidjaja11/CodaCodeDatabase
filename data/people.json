@@ -1,6 +1,6 @@
 [
   {"rank": 1, "name": "Harvey", "roles": ["Executive Producer", "Music Supervisor", "Writing Supervisor", "Lead Programmer", "Sound Composer", "Art", "CEO + Founder"], "departments": ["Programming", "Music", "Art", "Writing"], "all": true, "num": 1, "page": "harvey"},
-  {"rank": 2, "name": "Maxie", "roles": ["Music Director", "Game Director", "Sound Composer"], "departments": ["Music", "Writing"], "all": true, "num": 2, "page": "maxie"},
+  {"rank": 2, "name": "Maxie", "roles": ["Music Director", "Game Director", "Sound Composer", "Writing Supervisor"], "notOnBarcode": ["Writing Supervisor"], "departments": ["Music", "Writing"], "all": true, "num": 2, "page": "maxie"},
   {"rank": 3, "name": "Scarlett", "roles": ["Producer", "Art Director", "Lead Art"], "departments": ["Music", "Art", "Ideas"], "num": 3, "page": "scarlett"},
   {"rank": 4, "name": "Claire", "roles": ["Deputy Game Director", "Game Design", "Lead Writer"], "departments": ["Writing", "Ideas", "Art"], "num": 4, "page": "claire"},
   {"rank": null, "name": "Ch3rry (Alias)", "roles": ["Level Design", "General Design"], "departments": ["Art", "Music"], "num": 5, "page": "ch3rry"},
