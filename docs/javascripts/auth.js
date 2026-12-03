@@ -268,8 +268,11 @@
 
     async function signInWithBarcode() {
       var digits = form.barcode.value.replace(/\D/g, "");
+      if (window.CodaScan) window.CodaScan.prime();   // inside the tap, so the sounds can play
       if (!CB || !CB.valid(digits)) {
+        error.style.color = "";
         error.textContent = "That barcode number doesn't look right. It has 16 digits.";
+        if (window.CodaScan) window.CodaScan.error("Not recognized");
         submit.disabled = false;
         return;
       }
