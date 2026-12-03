@@ -72,6 +72,9 @@ def main():
             made = old_c["made"] if old_c else today
             updated = old_c["updated"] if same else (today if old_c else made)
             card = {"name": name, "download": png.name, "file": enc_name, "sha256": sha, "made": made, "updated": updated}
+            skipped = next((q.get("notOnBarcode") for q in people if q["name"].replace(" (Alias)", "") == name.replace(" (Alias)", "")), None)
+            if skipped:
+                card["note"] = ", ".join(skipped) + (" isn't" if len(skipped) == 1 else " aren't") + " included in this barcode number."
             # printable version (3.375 x 2.125 in, 600 dpi)
             pp = next((x for x in prints if x.stem.split("-")[2] == png.stem.split("-")[2]), None)
             if pp:

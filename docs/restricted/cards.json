@@ -5,18 +5,18 @@
   "sheet": {
     "file": "cards/codacode-id-card-sheet-us-letter.pdf.enc",
     "download": "CodaCode-ID-Card-Sheet-US-Letter.pdf",
-    "sha256": "a23ae1a841b61cf70f85e4d60db6ecf27519f909e930ca22fa77ed7be3c742fb",
+    "sha256": "a3261f82d3f3c95f529ee5fc0dd5bfc467ed5e7b10d3b042ead4f0e67df95783",
     "made": "2026-11-28",
-    "updated": "2026-11-28",
+    "updated": "2026-12-02",
     "cardsPerPage": 9,
     "pages": 1
   },
   "sheetCut": {
     "file": "cards/codacode-id-card-sheet-us-letter-cut-lines.pdf.enc",
     "download": "CodaCode-ID-Card-Sheet-US-Letter-Cut-Lines.pdf",
-    "sha256": "8cc64d3d5813c7edc3444bc0f1f5fe907e883d8c90c8212b3587a4dda40cbcba",
+    "sha256": "e061ab4adab1cdec357b44a34a93a7f2554ee28f7a9da53160dbb2984b44d5b9",
     "made": "2026-11-28",
-    "updated": "2026-11-28",
+    "updated": "2026-12-02",
     "cardsPerPage": 9,
     "pages": 1
   },
@@ -40,15 +40,16 @@
       "name": "Maxie",
       "download": "CodaCode-Card-02-Maxie.png",
       "file": "cards/codacode-card-02-maxie.enc",
-      "sha256": "845fbd95f9b25a8212bebc997b086cd8284c108a77aa339e10bad17dac9177d6",
+      "sha256": "6601b79f08018bb23af58c380d6f017f3cbe80ca60eabf4b6c16a5ebc8cf852b",
       "made": "2026-11-22",
-      "updated": "2026-11-22",
+      "updated": "2026-12-02",
+      "note": "Writing Supervisor isn't included in this barcode number.",
       "print": {
         "file": "cards/codacode-print-02-maxie.enc",
         "download": "CodaCode-Print-02-Maxie.png",
-        "sha256": "db34f3013dea0992738029f59fb9c80a35baac5aad5980b9b70766e88349b888",
+        "sha256": "273fe9b1be46107c8d1cabb4e5e0fde42f0525a32b88e9593cf5f7f9fb13c349",
         "made": "2026-11-28",
-        "updated": "2026-11-28"
+        "updated": "2026-12-02"
       }
     },
     {
