@@ -43,6 +43,10 @@
     }
     row("Executive Level", p.rank ? String(p.rank) : "None (team member)");
     row("Main Role(s)", p.roles.join(", "));
+    if (p.notOnBarcode && p.notOnBarcode.length) {
+      body.appendChild(el("div", "bc-note bc-note--roles", "Note: " + p.notOnBarcode.join(", ") +
+        (p.notOnBarcode.length === 1 ? " is" : " are") + " not included in the barcode, so it doesn't count as out of date."));
+    }
     var chips = el("span");
     if (p.all) chips.appendChild(el("span", "dir-chip dir-chip--all", "All"));
     p.departments.forEach(function (d) { chips.appendChild(el("span", "dir-chip dir-chip--" + d.toLowerCase(), d)); });
